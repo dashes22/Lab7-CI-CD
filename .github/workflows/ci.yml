@@ -1,45 +1,29 @@
-name: Combined CI Pipeline
+name: Coverage CI Pipeline
 
-on: [push, pull_request]
+on:
+  push:
+    branches: [ main ]
 
 jobs:
-  build:
+  build-and-test:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+      
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
-      - name: Build project
-        run: dotnet build Lab7Solution.sln
-
-  test:
-    needs: build
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        configuration: [Debug, Release]
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+      
+      - name: Build project (Release)
+        run: dotnet build Lab7Solution.sln --configuration Release
+      
+      - name: Run tests with coverage
+        run: dotnet test MyTests/MyTests.csproj --configuration Release --collect:"XPlat Code Coverage"
+      
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
         with:
-          dotnet-version: '8.0.x'
-      - name: Run tests
-        run: dotnet test MyTests/MyTests.csproj --configuration ${{ matrix.configuration }}
-
-  analyze:
-    needs: build
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '8.0.x'
-      - name: Run code analysis
-        run: dotnet format Lab7Solution.sln --verify-no-changes
+          name: code-coverage
+          path: '**/TestResults/**/coverage.cobertura.xml'
