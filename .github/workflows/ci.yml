@@ -1,4 +1,4 @@
-name: Parallel CI Pipeline
+name: Combined CI Pipeline
 
 on: [push, pull_request]
 
@@ -30,3 +30,16 @@ jobs:
           dotnet-version: '8.0.x'
       - name: Run tests
         run: dotnet test MyTests/MyTests.csproj --configuration ${{ matrix.configuration }}
+
+  analyze:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Run code analysis
+        run: dotnet format Lab7Solution.sln --verify-no-changes
