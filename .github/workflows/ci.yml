@@ -1,12 +1,15 @@
-name: Coverage CI Pipeline
+name: Artifacts CI Pipeline
 
 on:
-  push:
+  pull_request:
     branches: [ main ]
 
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        configuration: [Debug, Release]
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -16,14 +19,11 @@ jobs:
         with:
           dotnet-version: '8.0.x'
       
-      - name: Build project (Release)
-        run: dotnet build Lab7Solution.sln --configuration Release
+      - name: Build project
+        run: dotnet build Lab7Solution.sln --configuration ${{ matrix.configuration }}
       
-      - name: Run tests with coverage
-        run: dotnet test MyTests/MyTests.csproj --configuration Release --collect:"XPlat Code Coverage"
-      
-      - name: Upload coverage report
+      - name: Publish artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: code-coverage
-          path: '**/TestResults/**/coverage.cobertura.xml'
+          name: build-artifacts-${{ matrix.configuration }}
+          path: MyApp/bin/${{ matrix.configuration }}/net8.0/
